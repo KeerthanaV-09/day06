@@ -1,0 +1,247 @@
+import java.sql.*;
+
+import java.util.Scanner;
+
+
+
+public class EmployeeManagementSystem {
+
+    private static final String URL = "jdbc:mysql://localhost:3306/company_db";
+
+    private static final String USER = "root";
+
+    private static final String PASS = "password";
+
+
+
+    public static void main(String[] args) {
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PASS);
+
+             Statement st = c.createStatement();
+
+             Scanner sc = new Scanner(System.in)) {
+
+
+
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS employee (" +
+
+                    "id INT PRIMARY KEY AUTO_INCREMENT, " +
+
+                    "name VARCHAR(100) NOT NULL, " +
+
+                    "department VARCHAR(100) NOT NULL, " +
+
+                    "role VARCHAR(100) NOT NULL, " +
+
+                    "salary DOUBLE NOT NULL)");
+
+
+
+            while (true) {
+
+                System.out.println("\n========= EMPLOYEE MANAGEMENT SYSTEM =========");
+
+                System.out.println("1. Add Employee");
+
+                System.out.println("2. View All Employees");
+
+                System.out.println("3. Search Employee");
+
+                System.out.println("4. Update Employee Details");
+
+                System.out.println("5. Update Employee Salary");
+
+                System.out.println("6. Delete Employee");
+
+                System.out.println("7. Display Employees by Department");
+
+                System.out.println("8. Display Highest Paid Employee");
+
+                System.out.println("9. Display Average Salary");
+
+                System.out.println("10. Exit");
+
+                System.out.print("Enter Your Choice: ");
+
+
+
+                int choice;
+
+                try {
+
+                    choice = Integer.parseInt(sc.nextLine().trim());
+
+                } catch (NumberFormatException e) {
+
+                    System.out.println("Invalid choice.");
+
+                    continue;
+
+                }
+
+
+
+                try {
+
+                    switch (choice) {
+
+                        case 1 -> {
+
+                            System.out.print("Name: "); String name = sc.nextLine().trim();
+
+                            System.out.print("Department: "); String dept = sc.nextLine().trim();
+
+                            System.out.print("Role: "); String role = sc.nextLine().trim();
+
+                            System.out.print("Salary: "); double sal = Double.parseDouble(sc.nextLine().trim());
+
+                            PreparedStatement ps = c.prepareStatement("INSERT INTO employee(name, department, role, salary) VALUES(?,?,?,?)");
+
+                            ps.setString(1, name); ps.setString(2, dept); ps.setString(3, role); ps.setDouble(4, sal);
+
+                            System.out.println(ps.executeUpdate() > 0 ? "Added." : "Failed.");
+
+                        }
+
+                        case 2 -> {
+
+                            ResultSet rs = c.createStatement().executeQuery("SELECT * FROM employee");
+
+                            while (rs.next()) printRow(rs);
+
+                        }
+
+                        case 3 -> {
+
+                            System.out.print("ID: "); int id = Integer.parseInt(sc.nextLine().trim());
+
+                            PreparedStatement ps = c.prepareStatement("SELECT * FROM employee WHERE id=?");
+
+                            ps.setInt(1, id);
+
+                            ResultSet rs = ps.executeQuery();
+
+                            if (rs.next()) printRow(rs); else System.out.println("Not found.");
+
+                        }
+
+                        case 4 -> {
+
+                            System.out.print("ID: "); int id = Integer.parseInt(sc.nextLine().trim());
+
+                            System.out.print("New Name: "); String name = sc.nextLine().trim();
+
+                            System.out.print("New Department: "); String dept = sc.nextLine().trim();
+
+                            System.out.print("New Role: "); String role = sc.nextLine().trim();
+
+                            PreparedStatement ps = c.prepareStatement("UPDATE employee SET name=?, department=?, role=? WHERE id=?");
+
+                            ps.setString(1, name); ps.setString(2, dept); ps.setString(3, role); ps.setInt(4, id);
+
+                            System.out.println(ps.executeUpdate() > 0 ? "Updated." : "Not found.");
+
+                        }
+
+                        case 5 -> {
+
+                            System.out.print("ID: "); int id = Integer.parseInt(sc.nextLine().trim());
+
+                            System.out.print("New Salary: "); double sal = Double.parseDouble(sc.nextLine().trim());
+
+                            PreparedStatement ps = c.prepareStatement("UPDATE employee SET salary=? WHERE id=?");
+
+                            ps.setDouble(1, sal); ps.setInt(2, id);
+
+                            System.out.println(ps.executeUpdate() > 0 ? "Salary updated." : "Not found.");
+
+                        }
+
+                        case 6 -> {
+
+                            System.out.print("ID: "); int id = Integer.parseInt(sc.nextLine().trim());
+
+                            PreparedStatement ps = c.prepareStatement("DELETE FROM employee WHERE id=?");
+
+                            ps.setInt(1, id);
+
+                            System.out.println(ps.executeUpdate() > 0 ? "Deleted." : "Not found.");
+
+                        }
+
+                        case 7 -> {
+
+                            System.out.print("Department: "); String dept = sc.nextLine().trim();
+
+                            PreparedStatement ps = c.prepareStatement("SELECT * FROM employee WHERE department=?");
+
+                            ps.setString(1, dept);
+
+                            ResultSet rs = ps.executeQuery();
+
+                            while (rs.next()) printRow(rs);
+
+                        }
+
+                        case 8 -> {
+
+                            ResultSet rs = c.createStatement().executeQuery("SELECT * FROM employee WHERE salary = (SELECT MAX(salary) FROM employee)");
+
+                            while (rs.next()) printRow(rs);
+
+                        }
+
+                        case 9 -> {
+
+                            ResultSet rs = c.createStatement().executeQuery("SELECT AVG(salary) AS avg_sal FROM employee");
+
+                            if (rs.next()) System.out.println("Average Salary: " + rs.getDouble("avg_sal"));
+
+                        }
+
+                        case 10 -> {
+
+                            System.out.println("Exiting...");
+
+                            return;
+
+                        }
+
+                        default -> System.out.println("Invalid choice.");
+
+                    }
+
+                } catch (NumberFormatException e) {
+
+                    System.out.println("Invalid numeric input.");
+
+                } catch (SQLException e) {
+
+                    System.out.println("SQL Error: " + e.getMessage());
+
+                }
+
+            }
+
+        } catch (SQLException e) {
+
+            System.out.println("Connection Error: " + e.getMessage());
+
+        }
+
+    }
+
+
+
+    private static void printRow(ResultSet rs) throws SQLException {
+
+        System.out.println("ID: " + rs.getInt("id") + " | Name: " + rs.getString("name") +
+
+                " | Dept: " + rs.getString("department") + " | Role: " + rs.getString("role") +
+
+                " | Salary: " + rs.getDouble("salary"));
+
+    }
+
+}
